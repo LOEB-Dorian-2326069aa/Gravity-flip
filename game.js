@@ -1,6 +1,6 @@
 // initialisation du canvas et du contexte 2D
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas ? canvas.getContext('2d') : null;
 
 const CONFIG = {
   gravityForce: 0.7,      // Accélération verticale
@@ -93,6 +93,7 @@ function update() {
     // Détection de collision
     if (checkCollision(player, obs)) {
       triggerGameOver();
+      return;
     }
 
     // Nettoyage mémoire : on supprime les obstacles sortis de l'écran
@@ -114,7 +115,7 @@ function spawnObstacle() {
   });
 }
 
-// Formule mathématique standard de chevauchement de deux rectangles
+// Formule mathématique pour l'addition de deux rectangles
 function checkCollision(rect1, rect2) {
   return (
     rect1.x < rect2.x + rect2.width &&
@@ -126,6 +127,8 @@ function checkCollision(rect1, rect2) {
 
 // RENDU GRAPHIQUE
 function draw() {
+  if (!canvas || !ctx) return;
+
   // Efface la frame précédente
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -182,7 +185,7 @@ function triggerGameOver() {
   gameState.isRunning = false;
   gameState.isGameOver = true;
   
-  sendScoreToServer(gameState.score);
+  sendScore(gameState.score);
 }
 
 
@@ -197,10 +200,12 @@ async function sendScore(finalScore) {
       body: JSON.stringify({ score: finalScore })
     });
 
-    if (response.ok) {
-      const data = await response.json();
-      renderLeaderboard(data.leaderboard);
+    if (!response.ok) {
+      throw new Error(`Erreur HTTP ${response.status}`);
     }
+
+    const data = await response.json();
+    renderLeaderboard(data.leaderboard);
   } catch (err) {
     console.error("Erreur lors de l'envoi du score :", err);
   }
@@ -210,10 +215,12 @@ async function sendScore(finalScore) {
 async function loadLeaderboard() {
   try {
     const response = await fetch('api_scores.php');
-    if (response.ok) {
-      const data = await response.json();
-      renderLeaderboard(data.leaderboard);
+    if (!response.ok) {
+      throw new Error(`Erreur HTTP ${response.status}`);
     }
+
+    const data = await response.json();
+    renderLeaderboard(data.leaderboard);
   } catch (err) {
     console.error("Erreur de chargement du classement :", err);
   }
@@ -225,6 +232,8 @@ function renderLeaderboard(players) {
   if (!tbody) return; // Sécurité si le tableau n'est pas affiché
 
   tbody.innerHTML = '';
+
+  if (!Array.isArray(players)) return;
 
   players.forEach((p, index) => {
     const tr = document.createElement('tr');
@@ -253,4 +262,7 @@ function gameLoop() {
 
 
 // Lancement initial
-requestAnimationFrame(gameLoop);
+loadLeaderboard();
+if (canvas) {
+  requestAnimationFrame(gameLoop);
+}
