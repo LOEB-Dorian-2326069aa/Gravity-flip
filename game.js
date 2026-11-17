@@ -20,7 +20,7 @@ let gameState = {
 
 const player = {
   x: 100,
-  y: canvas.height - CONFIG.playerSize,
+  y: canvas ? canvas.height - CONFIG.playerSize : 0,
   width: CONFIG.playerSize,
   height: CONFIG.playerSize,
   vy: 0,                  // Vitesse verticale actuelle
@@ -32,7 +32,9 @@ let obstacles = [];
 
 // gestion des entrées clavier pour inverser la gravité
 function flipGravity() {
-  // Si la partie n'a pas commencé ou est finie, on relance
+  if (!canvas) return;
+
+  // Si la partie n'a pas commencer ou est finie, on relance
   if (!gameState.isRunning) {
     resetGame();
     return;
@@ -51,7 +53,9 @@ window.addEventListener('keydown', (e) => {
     flipGravity();
   }
 });
-canvas.addEventListener('mousedown', flipGravity);
+if (canvas) {
+  canvas.addEventListener('mousedown', flipGravity);
+}
 
 // logique de physique et de collision
 function update() {
