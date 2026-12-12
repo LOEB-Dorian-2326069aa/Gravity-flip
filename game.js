@@ -2,7 +2,7 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
 const CONFIG = {
-  flipSpeed: 12, // Pixels par image pendant la traversée
+  flipSpeed: 12,
   baseSpeed: 6,
   pointsPerSpeedIncrease: 40,
   spawnInterval: 90,
@@ -31,19 +31,21 @@ function flipGravity() {
     return;
   }
 
-  // La vitesse vaut zéro au sol et au plafond.
+  // Un appui pendant une traversée est ignoré.
   if (player.verticalSpeed !== 0) return;
   player.verticalSpeed = player.y === 0 ? CONFIG.flipSpeed : -CONFIG.flipSpeed;
 }
 
+// Met à jour la position du joueur et des obstacles, vérifie les collisions et gère le score.
 function update() {
   if (gameState.status !== 'playing') return;
-
+// Incrémente le compteur de frames et calcule le score basé sur le temps de jeu.
   gameState.frameCount++;
   gameState.score = Math.floor(gameState.frameCount / 10);
   const difficultyLevel = Math.floor(gameState.score / CONFIG.pointsPerSpeedIncrease);
   const obstacleSpeed = CONFIG.baseSpeed + difficultyLevel * 0.5;
 
+  // Recaler le joueur évite qu'il dépasse le plafond ou le sol après une étape.
   const floorY = canvas.height - player.height;
   player.y += player.verticalSpeed;
   if (player.y <= 0) {
@@ -53,12 +55,12 @@ function update() {
     player.y = floorY;
     player.verticalSpeed = 0;
   }
-
+  
   if (gameState.frameCount % CONFIG.spawnInterval === 0) {
     spawnObstacle();
   }
 
-  // Parcours à rebours pour retirer des obstacles sans sauter d'élément.
+  // Parcours à rebours pour supprimer un obstacle sans décaler les indices.
   for (let i = obstacles.length - 1; i >= 0; i--) {
     const obs = obstacles[i];
     obs.x -= obstacleSpeed;
@@ -74,6 +76,7 @@ function update() {
   }
 }
 
+// Crée un nouvel obstacle aléatoire en haut ou en bas du canvas.
 function spawnObstacle() {
   const isTop = Math.random() < 0.5;
   const height = 40 + Math.random() * 80;
@@ -86,12 +89,14 @@ function spawnObstacle() {
   });
 }
 
+// Vérifie si deux rectangles se chevauchent, utilisé pour la détection de collision avec le joueur.
 function checkCollision(rect1, rect2) {
   const overlapX = rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x;
   const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;
   return overlapX && overlapY;
 }
 
+// Dessine le joueur, les obstacles et l'interface utilisateur sur le canvas.
 function draw() {
   if (!ctx) return;
 
@@ -128,6 +133,7 @@ function draw() {
   }
 }
 
+// Réinitialise l'état du jeu pour recommencer une partie.
 function resetGame() {
   obstacles.length = 0;
   player.y = canvas.height - player.height;
@@ -143,8 +149,8 @@ function triggerGameOver() {
   refreshLeaderboard(gameState.score);
 }
 
+// Met à jour le classement en récupérant les scores depuis le serveur ou en envoyant un nouveau score.
 async function refreshLeaderboard(score = null) {
-  // Le serveur renvoie le classement à la lecture comme après un envoi.
   const options = score === null ? { method: 'GET' } : {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -164,6 +170,7 @@ async function refreshLeaderboard(score = null) {
   }
 }
 
+// Met à jour le tableau du classement avec les données reçues.
 function renderLeaderboard(players) {
   const tbody = document.getElementById('leaderboard-body');
   if (!tbody) return;
@@ -178,13 +185,14 @@ function renderLeaderboard(players) {
     row.insertCell().textContent = entry.best_score;
   });
 }
-
+// Boucle principale du jeu qui met à jour et dessine le jeu à chaque frame.
 function gameLoop() {
   update();
   draw();
   requestAnimationFrame(gameLoop);
 }
 
+// Initialisation du jeu et des événements.
 refreshLeaderboard();
 if (canvas) {
   window.addEventListener('keydown', (event) => {

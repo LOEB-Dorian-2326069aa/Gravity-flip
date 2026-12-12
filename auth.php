@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->fetch()) {
             $error = "Ce pseudo est déjà pris !";
         } else {
-            // Hachage sécurisé (Bcrypt tu connais le goat)
+            // Hachage sécurisé
             $hash = password_hash($password, PASSWORD_DEFAULT);
             $insert = $pdo->prepare("INSERT INTO users (username, password_hash) VALUES (?, ?)");
             $insert->execute([$username, $hash]);
