@@ -4,6 +4,7 @@ const ctx = canvas ? canvas.getContext('2d') : null;
 const CONFIG = {
   flipSpeed: 12, // Pixels par image pendant la traversée
   baseSpeed: 6,
+  pointsPerSpeedIncrease: 40,
   spawnInterval: 90,
   playerSize: 30
 };
@@ -40,7 +41,7 @@ function update() {
 
   gameState.frameCount++;
   gameState.score = Math.floor(gameState.frameCount / 10);
-  const difficultyLevel = Math.floor(gameState.score / 100);
+  const difficultyLevel = Math.floor(gameState.score / CONFIG.pointsPerSpeedIncrease);
   const obstacleSpeed = CONFIG.baseSpeed + difficultyLevel * 0.5;
 
   const floorY = canvas.height - player.height;
