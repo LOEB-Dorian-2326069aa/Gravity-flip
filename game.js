@@ -1,21 +1,17 @@
-// initialisation du canvas et du contexte 2D
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
 const CONFIG = {
-  gravityForce: 0.7,      // Accélération verticale
-  baseSpeed: 6,           // Vitesse initiale de défilement des obstacles
-  spawnInterval: 90,      // Nombre de frames entre chaque obstacle
-  playerSize: 30          // Taille du carré du perso (30x30 px)
+  flipSpeed: 12, // Pixels par image pendant la traversée
+  baseSpeed: 6,
+  spawnInterval: 90,
+  playerSize: 30
 };
 
-// état du jeu
-let gameState = {
-  isRunning: false,
-  isGameOver: false,
+const gameState = {
+  status: 'ready',
   score: 0,
-  frameCount: 0,
-  speed: CONFIG.baseSpeed
+  frameCount: 0
 };
 
 const player = {
@@ -23,84 +19,54 @@ const player = {
   y: canvas ? canvas.height - CONFIG.playerSize : 0,
   width: CONFIG.playerSize,
   height: CONFIG.playerSize,
-  vy: 0,                  // Vitesse verticale actuelle
-  gravityDir: 1,          // 1 = gravité vers le bas, -1 = gravité vers le haut
-  isGrounded: true        // Empêche de re-flipper en plein vol
+  verticalSpeed: 0
 };
 
-let obstacles = [];
+const obstacles = [];
 
-// gestion des entrées clavier pour inverser la gravité
 function flipGravity() {
-  if (!canvas) return;
-
-  // Si la partie n'a pas commencer ou est finie, on relance
-  if (!gameState.isRunning) {
+  if (gameState.status !== 'playing') {
     resetGame();
     return;
   }
 
-  // On autorise l'inversion uniquement si le joueur touche le sol ou le plafond
-  if (player.isGrounded) {
-    player.gravityDir *= -1;
-    player.isGrounded = false;
-  }
+  // La vitesse vaut zéro au sol et au plafond.
+  if (player.verticalSpeed !== 0) return;
+  player.verticalSpeed = player.y === 0 ? CONFIG.flipSpeed : -CONFIG.flipSpeed;
 }
 
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' || e.code === 'ArrowUp') {
-    e.preventDefault(); // Évite le scroll de la page
-    flipGravity();
-  }
-});
-if (canvas) {
-  canvas.addEventListener('mousedown', flipGravity);
-}
-
-// logique de physique et de collision
 function update() {
-  if (!gameState.isRunning) return;
+  if (gameState.status !== 'playing') return;
 
   gameState.frameCount++;
   gameState.score = Math.floor(gameState.frameCount / 10);
+  const difficultyLevel = Math.floor(gameState.score / 100);
+  const obstacleSpeed = CONFIG.baseSpeed + difficultyLevel * 0.5;
 
-  // Accélération progressive de la difficulté
-  gameState.speed = CONFIG.baseSpeed + Math.floor(gameState.score / 100) * 0.5;
-
-  // Physique du joueur 
-  player.vy += CONFIG.gravityForce * player.gravityDir;
-  player.y += player.vy;
-
-  // Collision avec le sol
-  if (player.y + player.height >= canvas.height) {
-    player.y = canvas.height - player.height;
-    player.vy = 0;
-    player.isGrounded = true;
-  }
-
-  // Collision avec le plafond
+  const floorY = canvas.height - player.height;
+  player.y += player.verticalSpeed;
   if (player.y <= 0) {
     player.y = 0;
-    player.vy = 0;
-    player.isGrounded = true;
+    player.verticalSpeed = 0;
+  } else if (player.y >= floorY) {
+    player.y = floorY;
+    player.verticalSpeed = 0;
   }
 
-  // gestion des obstacles
   if (gameState.frameCount % CONFIG.spawnInterval === 0) {
     spawnObstacle();
   }
 
+  // Parcours à rebours pour retirer des obstacles sans sauter d'élément.
   for (let i = obstacles.length - 1; i >= 0; i--) {
     const obs = obstacles[i];
-    obs.x -= gameState.speed;
+    obs.x -= obstacleSpeed;
 
-    // Détection de collision
     if (checkCollision(player, obs)) {
       triggerGameOver();
       return;
     }
 
-    // Nettoyage mémoire : on supprime les obstacles sortis de l'écran
     if (obs.x + obs.width < 0) {
       obstacles.splice(i, 1);
     }
@@ -108,102 +74,84 @@ function update() {
 }
 
 function spawnObstacle() {
-  const isTop = Math.random() < 0.5; // 50% de chance en haut, 50% en bas
-  const height = 40 + Math.random() * 80; // Hauteur variable entre 40 et 120px
+  const isTop = Math.random() < 0.5;
+  const height = 40 + Math.random() * 80;
 
   obstacles.push({
     x: canvas.width,
     y: isTop ? 0 : canvas.height - height,
     width: 30,
-    height: height
+    height
   });
 }
 
-// Formule mathématique pour l'addition de deux rectangles
 function checkCollision(rect1, rect2) {
-  return (
-    rect1.x < rect2.x + rect2.width &&
-    rect1.x + rect1.width > rect2.x &&
-    rect1.y < rect2.y + rect2.height &&
-    rect1.y + rect1.height > rect2.y
-  );
+  const overlapX = rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x;
+  const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;
+  return overlapX && overlapY;
 }
 
-// RENDU GRAPHIQUE
 function draw() {
-  if (!canvas || !ctx) return;
+  if (!ctx) return;
 
-  // Efface la frame précédente
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Dessin du joueur
   ctx.fillStyle = '#38bdf8';
   ctx.fillRect(player.x, player.y, player.width, player.height);
 
-  // Dessin des obstacles (juste des blocs rouges)
   ctx.fillStyle = '#f43f5e';
   obstacles.forEach((obs) => {
     ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
   });
 
-  // Affichage du score
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 20px monospace';
   ctx.fillText(`SCORE: ${gameState.score}`, 20, 35);
 
-  // Écrans d'accueil ou de fin de game
-  if (!gameState.isRunning) {
+  if (gameState.status !== 'playing') {
     ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = 'bold 28px sans-serif';
-    const msg = gameState.isGameOver ? `GAME OVER - Score: ${gameState.score}` : 'GRAVITY FLIP';
-    ctx.fillText(msg, canvas.width / 2, canvas.height / 2 - 15);
+    const message = gameState.status === 'gameOver'
+      ? `GAME OVER - Score: ${gameState.score}`
+      : 'GRAVITY FLIP';
+    ctx.fillText(message, canvas.width / 2, canvas.height / 2 - 15);
 
     ctx.font = '18px sans-serif';
     ctx.fillStyle = '#94a3b8';
     ctx.fillText('Appuie sur ESPACE ou CLIQUE pour jouer', canvas.width / 2, canvas.height / 2 + 25);
-    ctx.textAlign = 'left'; // Reset de l'alignement
+    ctx.textAlign = 'left';
   }
 }
 
-
-// CYCLE DE VIE & BOUCLE PRINCIPALE
 function resetGame() {
-  obstacles = [];
+  obstacles.length = 0;
   player.y = canvas.height - player.height;
-  player.vy = 0;
-  player.gravityDir = 1;
-  player.isGrounded = true;
+  player.verticalSpeed = 0;
 
   gameState.score = 0;
   gameState.frameCount = 0;
-  gameState.speed = CONFIG.baseSpeed;
-  gameState.isGameOver = false;
-  gameState.isRunning = true;
+  gameState.status = 'playing';
 }
 
 function triggerGameOver() {
-  gameState.isRunning = false;
-  gameState.isGameOver = true;
-  
-  sendScore(gameState.score);
+  gameState.status = 'gameOver';
+  refreshLeaderboard(gameState.score);
 }
 
+async function refreshLeaderboard(score = null) {
+  // Le serveur renvoie le classement à la lecture comme après un envoi.
+  const options = score === null ? { method: 'GET' } : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ score })
+  };
 
-// COMMUNICATION AVEC le PHP
-
-// Envoie le score en POST et récupère le Top 10 mis à jour
-async function sendScore(finalScore) {
   try {
-    const response = await fetch('api_scores.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ score: finalScore })
-    });
-
+    const response = await fetch('api_scores.php', options);
     if (!response.ok) {
       throw new Error(`Erreur HTTP ${response.status}`);
     }
@@ -211,51 +159,24 @@ async function sendScore(finalScore) {
     const data = await response.json();
     renderLeaderboard(data.leaderboard);
   } catch (err) {
-    console.error("Erreur lors de l'envoi du score :", err);
+    console.error('Erreur de mise à jour du classement :', err);
   }
 }
 
-// Récupère le Top 10 en GET
-async function loadLeaderboard() {
-  try {
-    const response = await fetch('api_scores.php');
-    if (!response.ok) {
-      throw new Error(`Erreur HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-    renderLeaderboard(data.leaderboard);
-  } catch (err) {
-    console.error("Erreur de chargement du classement :", err);
-  }
-}
-
-// permet de mettre à jour le tableau HTML du Top 10
 function renderLeaderboard(players) {
   const tbody = document.getElementById('leaderboard-body');
-  if (!tbody) return; // Sécurité si le tableau n'est pas affiché
+  if (!tbody) return;
 
-  tbody.innerHTML = '';
-
+  tbody.replaceChildren();
   if (!Array.isArray(players)) return;
 
-  players.forEach((p, index) => {
-    const tr = document.createElement('tr');
-
-    const tdRank = document.createElement('td');
-    tdRank.textContent = `#${index + 1}`;
-
-    const tdName = document.createElement('td');
-    tdName.textContent = p.username;
-
-    const tdScore = document.createElement('td');
-    tdScore.textContent = p.best_score;
-
-    tr.append(tdRank, tdName, tdScore);
-    tbody.appendChild(tr);
+  players.forEach((entry, index) => {
+    const row = tbody.insertRow();
+    row.insertCell().textContent = `#${index + 1}`;
+    row.insertCell().textContent = entry.username;
+    row.insertCell().textContent = entry.best_score;
   });
 }
-
 
 function gameLoop() {
   update();
@@ -263,10 +184,14 @@ function gameLoop() {
   requestAnimationFrame(gameLoop);
 }
 
-
-
-// Lancement initial
-loadLeaderboard();
+refreshLeaderboard();
 if (canvas) {
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'Space' || event.code === 'ArrowUp') {
+      event.preventDefault();
+      flipGravity();
+    }
+  });
+  canvas.addEventListener('mousedown', flipGravity);
   requestAnimationFrame(gameLoop);
 }

@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (strlen($username) < 3 || strlen($password) < 4) {
         $error = "Pseudo (3 car. min) ou mot de passe (4 car. min) trop court.";
     } elseif ($action === 'register') {
-        // Vérifier si le pseudo existe déjà
+        // Vérifier si le pseudo existe deja
         $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ?");
         $stmt->execute([$username]);
 
