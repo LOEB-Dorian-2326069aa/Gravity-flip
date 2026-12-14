@@ -26,6 +26,8 @@ const player = {
 const obstacles = [];
 
 function flipGravity() {
+  if (gameState.status === 'gameOver') return;
+
   if (gameState.status !== 'playing') {
     resetGame();
     return;
@@ -129,7 +131,7 @@ function draw() {
     ctx.font = '18px sans-serif';
     ctx.fillStyle = '#94a3b8';
     const instruction = gameState.status === 'gameOver'
-      ? 'Score enregistre automatiquement'
+      ? 'Score enregistré automatiquement dans 3 secondes'
       : 'Appuie sur ESPACE ou CLIQUE pour jouer';
     ctx.fillText(instruction, canvas.width / 2, canvas.height / 2 + 25);
     ctx.textAlign = 'left';
@@ -153,7 +155,7 @@ function triggerGameOver() {
   const scoreInput = document.getElementById('score-input');
   if (scoreForm && scoreInput) {
     scoreInput.value = gameState.score;
-    scoreForm.submit();
+    window.setTimeout(() => scoreForm.submit(), 3000);
   }
 }
 // Boucle principale du jeu qui met à jour et dessine le jeu à chaque frame.
