@@ -10,7 +10,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if (strlen($username) < 3 || strlen($password) < 4) {
+    if ($action === 'save_score') {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: index.php');
+            exit;
+        }
+
+        $score = filter_var($_POST['score'] ?? null, FILTER_VALIDATE_INT);
+        if ($score === false || $score === null || $score < 0) {
+            $error = 'Score invalide.';
+        } else {
+            $stmt = $pdo->prepare(
+                'UPDATE users
+                 SET best_score = :new_score
+                 WHERE id = :id AND best_score < :minimum_score'
+            );
+            $stmt->execute([
+                ':new_score' => $score,
+                ':minimum_score' => $score,
+                ':id' => $_SESSION['user_id']
+            ]);
+
+            header('Location: index.php');
+            exit;
+        }
+    } elseif (strlen($username) < 3 || strlen($password) < 4) {
         $error = "Pseudo (3 car. min) ou mot de passe (4 car. min) trop court.";
     } elseif ($action === 'register') {
         // Vérifier si le pseudo existe deja

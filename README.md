@@ -2,7 +2,7 @@
 
 Gravity Flip est un jeu de plateforme minimaliste sur canvas. Le joueur doit changer de gravité pour éviter les obstacles rouges et obtenir le meilleur score possible.
 
-Chaque partie sauvegarde automatiquement le meilleur score du joueur connecté. Les dix meilleurs scores sont affichés dans le classement.
+À la fin d’une partie, le score est envoyé automatiquement à PHP avec un formulaire, puis la page se recharge et affiche le classement actualisé.
 
 ## Fonctionnalités
 
@@ -77,7 +77,7 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000).
 1. Créer un compte ou se connecter.
 2. Appuyer sur **Espace**, sur **Flèche haut** ou cliquer sur le canvas pour inverser la gravité.
 3. Éviter les obstacles rouges.
-4. Lorsque la partie est terminée, le score est envoyé au serveur pour mettre à jour le meilleur score.
+4. Le score est automatiquement enregistré à la fin de la partie si c’est le meilleur du joueur.
 
 ## Structure du projet
 
@@ -87,36 +87,10 @@ Gravity-flip/
 ├── auth.php        Inscription, connexion et sessions PHP
 ├── logout.php      Déconnexion
 ├── db.php          Chargement de la configuration et connexion PDO
-├── api_scores.php  Lecture du classement et sauvegarde des scores
 ├── game.js         Logique, rendu canvas et contrôles du jeu
 ├── database.sql   Création de la base et de la table des utilisateurs
 ├── .env.example    Exemple de configuration de la base de données
 └── .htaccess       Protection du fichier .env
 ```
 
-## API des scores
-
-### Lire le classement
-
-```http
-GET /api_scores.php
-```
-
-Retourne les dix meilleurs scores au format JSON.
-
-### Envoyer un score
-
-```http
-POST /api_scores.php
-Content-Type: application/json
-```
-
-Corps de la requête :
-
-```json
-{
-  "score": 120
-}
-```
-
-L’envoi est limité aux joueurs connectés et ne remplace un meilleur score que s’il est supérieur au précédent.
+Le classement est chargé par PHP depuis MySQL à chaque affichage de la page. À la fin de la partie, le formulaire envoie le score en POST ; PHP l’enregistre uniquement s’il dépasse le meilleur score actuel du joueur connecté.

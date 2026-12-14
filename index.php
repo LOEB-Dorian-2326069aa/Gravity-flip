@@ -1,4 +1,15 @@
-<?php require_once 'auth.php'; ?>
+<?php
+require_once 'auth.php';
+
+$topStmt = $pdo->query("
+  SELECT username, best_score
+  FROM users
+  WHERE best_score > 0
+  ORDER BY best_score DESC
+  LIMIT 10
+");
+$leaderboard = $topStmt->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -23,13 +34,28 @@
       <a href="logout.php" class="text-sm bg-rose-600 px-3 py-1 rounded">Quitter</a>
     </div>
     <canvas id="gameCanvas" width="800" height="400" class="border-2 border-sky-400 bg-slate-800"></canvas>
+    <?php if ($error): ?>
+      <p class="text-rose-400 text-sm"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endif; ?>
+    <form id="score-form" method="POST" class="hidden">
+      <input type="hidden" name="action" value="save_score">
+      <input type="hidden" name="score" id="score-input">
+    </form>
   <?php endif; ?>
 
   <table class="w-80 text-left bg-slate-800 rounded-lg overflow-hidden">
     <thead class="bg-slate-700 text-sky-400">
       <tr><th class="p-2">#</th><th class="p-2">Joueur</th><th class="p-2">Score</th></tr>
     </thead>
-    <tbody id="leaderboard-body"></tbody>
+    <tbody>
+      <?php foreach ($leaderboard as $index => $entry): ?>
+        <tr>
+          <td class="p-2"><?= $index + 1 ?></td>
+          <td class="p-2"><?= htmlspecialchars($entry['username'], ENT_QUOTES, 'UTF-8') ?></td>
+          <td class="p-2"><?= (int) $entry['best_score'] ?></td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
   </table>
 
   <script src="game.js"></script>

@@ -128,7 +128,10 @@ function draw() {
 
     ctx.font = '18px sans-serif';
     ctx.fillStyle = '#94a3b8';
-    ctx.fillText('Appuie sur ESPACE ou CLIQUE pour jouer', canvas.width / 2, canvas.height / 2 + 25);
+    const instruction = gameState.status === 'gameOver'
+      ? 'Score enregistre automatiquement'
+      : 'Appuie sur ESPACE ou CLIQUE pour jouer';
+    ctx.fillText(instruction, canvas.width / 2, canvas.height / 2 + 25);
     ctx.textAlign = 'left';
   }
 }
@@ -146,44 +149,12 @@ function resetGame() {
 
 function triggerGameOver() {
   gameState.status = 'gameOver';
-  refreshLeaderboard(gameState.score);
-}
-
-// Met à jour le classement en récupérant les scores depuis le serveur ou en envoyant un nouveau score.
-async function refreshLeaderboard(score = null) {
-  const options = score === null ? { method: 'GET' } : {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ score })
-  };
-
-  try {
-    const response = await fetch('api_scores.php', options);
-    if (!response.ok) {
-      throw new Error(`Erreur HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-    renderLeaderboard(data.leaderboard);
-  } catch (err) {
-    console.error('Erreur de mise à jour du classement :', err);
+  const scoreForm = document.getElementById('score-form');
+  const scoreInput = document.getElementById('score-input');
+  if (scoreForm && scoreInput) {
+    scoreInput.value = gameState.score;
+    scoreForm.submit();
   }
-}
-
-// Met à jour le tableau du classement avec les données reçues.
-function renderLeaderboard(players) {
-  const tbody = document.getElementById('leaderboard-body');
-  if (!tbody) return;
-
-  tbody.replaceChildren();
-  if (!Array.isArray(players)) return;
-
-  players.forEach((entry, index) => {
-    const row = tbody.insertRow();
-    row.insertCell().textContent = `#${index + 1}`;
-    row.insertCell().textContent = entry.username;
-    row.insertCell().textContent = entry.best_score;
-  });
 }
 // Boucle principale du jeu qui met à jour et dessine le jeu à chaque frame.
 function gameLoop() {
@@ -193,7 +164,6 @@ function gameLoop() {
 }
 
 // Initialisation du jeu et des événements.
-refreshLeaderboard();
 if (canvas) {
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.code === 'ArrowUp') {
