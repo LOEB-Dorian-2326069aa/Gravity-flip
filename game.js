@@ -40,16 +40,22 @@ function flipGravity() {
 
 // Met à jour la position du joueur et des obstacles, vérifie les collisions et gère le score.
 function update() {
+  // La boucle continue pour dessiner l'écran d'accueil ou de fin, mais la partie est figée.
   if (gameState.status !== 'playing') return;
-// Incrémente le compteur de frames et calcule le score basé sur le temps de jeu.
+
+  // Le score augmente avec le temps : une unité est ajoutée toutes les dix images.
   gameState.frameCount++;
   gameState.score = Math.floor(gameState.frameCount / 10);
+
+  // Tous les 40 points, les obstacles accélèrent pour augmenter progressivement la difficulté.
   const difficultyLevel = Math.floor(gameState.score / CONFIG.pointsPerSpeedIncrease);
   const obstacleSpeed = CONFIG.baseSpeed + difficultyLevel * 0.5;
 
-  // Recaler le joueur évite qu'il dépasse le plafond ou le sol après une étape.
+  // La vitesse verticale déplace le joueur vers le haut ou le bas selon le sens de la gravité.
   const floorY = canvas.height - player.height;
   player.y += player.verticalSpeed;
+
+  // On bloque le joueur aux limites du canvas et on arrête son mouvement une fois arrivé.
   if (player.y <= 0) {
     player.y = 0;
     player.verticalSpeed = 0;
@@ -58,20 +64,23 @@ function update() {
     player.verticalSpeed = 0;
   }
   
+  // Le modulo déclenche l'apparition d'un obstacle à intervalles réguliers d'images.
   if (gameState.frameCount % CONFIG.spawnInterval === 0) {
     spawnObstacle();
   }
 
-  // Parcours à rebours pour supprimer un obstacle sans décaler les indices.
+  // Parcourir le tableau à l'envers permet de supprimer un obstacle sans sauter le suivant.
   for (let i = obstacles.length - 1; i >= 0; i--) {
     const obs = obstacles[i];
     obs.x -= obstacleSpeed;
 
+    // Une collision termine la partie : inutile de traiter les autres obstacles ensuite.
     if (checkCollision(player, obs)) {
       triggerGameOver();
       return;
     }
 
+    // Un obstacle entièrement sorti à gauche ne peut plus toucher le joueur.
     if (obs.x + obs.width < 0) {
       obstacles.splice(i, 1);
     }
@@ -100,10 +109,13 @@ function checkCollision(rect1, rect2) {
 
 // Dessine le joueur, les obstacles et l'interface utilisateur sur le canvas.
 function draw() {
+  // Le canvas n'existe pas sur l'écran de connexion.
   if (!ctx) return;
 
+  // Le canvas ne mémorise pas les objets : on efface l'image précédente puis on redessine tout.
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+  // Dessiner les éléments à leur position actuelle produit l'image de cette frame.
   ctx.fillStyle = '#38bdf8';
   ctx.fillRect(player.x, player.y, player.width, player.height);
 
@@ -116,6 +128,7 @@ function draw() {
   ctx.font = 'bold 20px monospace';
   ctx.fillText(`SCORE: ${gameState.score}`, 20, 35);
 
+  // En attente ou après une collision, un voile et un message sont dessinés par-dessus le jeu.
   if (gameState.status !== 'playing') {
     ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -134,6 +147,7 @@ function draw() {
       ? 'Score enregistré automatiquement dans 3 secondes'
       : 'Appuie sur ESPACE ou CLIQUE pour jouer';
     ctx.fillText(instruction, canvas.width / 2, canvas.height / 2 + 25);
+    // Le contexte conserve l'alignement ; on le remet à gauche pour les prochains dessins.
     ctx.textAlign = 'left';
   }
 }
@@ -149,6 +163,7 @@ function resetGame() {
   gameState.status = 'playing';
 }
 
+// Déclenche la fin de partie et soumet le score via le formulaire HTML.
 function triggerGameOver() {
   gameState.status = 'gameOver';
   const scoreForm = document.getElementById('score-form');
