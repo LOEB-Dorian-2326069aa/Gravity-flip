@@ -23,20 +23,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare(
                 'UPDATE users
                  SET best_score = :new_score
-                 WHERE id = :id AND best_score < :minimum_score'
+                 WHERE id = :id AND best_score < :new_score_to_compare'
             );
             $stmt->execute([
                 ':new_score' => $score,
-                ':minimum_score' => $score,
+                ':new_score_to_compare' => $score,
                 ':id' => $_SESSION['user_id']
             ]);
 
             header('Location: index.php');
             exit;
         }
-    } elseif (strlen($username) < 3 || strlen($password) < 4) {
+    } 
+    
+    elseif (strlen($username) < 3 || strlen($password) < 4) {
         $error = "Pseudo (3 car. min) ou mot de passe (4 car. min) trop court.";
-    } elseif ($action === 'register') {
+    } 
+    
+    elseif ($action === 'register') {
         // Vérifier si le pseudo existe deja
         $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ?");
         $stmt->execute([$username]);
@@ -55,7 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: index.php');
             exit;
         }
-    } elseif ($action === 'login') {
+    } 
+    
+    elseif ($action === 'login') {
         $stmt = $pdo->prepare("SELECT id, username, password_hash FROM users WHERE username = ?");
         $stmt->execute([$username]);
         $user = $stmt->fetch();
